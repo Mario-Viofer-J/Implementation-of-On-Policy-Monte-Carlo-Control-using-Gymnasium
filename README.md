@@ -31,9 +31,9 @@ pip install gymnasium numpy matplotlib
 
 ## Environment Description
 
+Environment: FrozenLake-v1
 
-
-
+The project utilizes the FrozenLake-v1 environment from Gymnasium, a classic grid-world reinforcement learning problem. In this setup, the agent navigates a 4x4 grid. The objective is to move from a starting position ('S') to a goal ('G') while avoiding frozen holes ('H'). For simplicity and to focus on the core Monte Carlo Control algorithm, the is_slippery parameter is set to False, meaning the agent's actions deterministically move it in the chosen direction without random slips. This provides a clear, discrete state and action space suitable for demonstrating value-based learning methods.
 
 
 
@@ -99,8 +99,24 @@ $$
 ---
 
 ## Algorithm
+1.Initialize Environment & Q-table: Set up the FrozenLake environment, initialize the Q-table (state-action values) to zeros, and define hyperparameters like num_episodes, gamma (discount factor), alpha (learning rate), and epsilon for exploration.
 
+2.Episode Loop: Iterate for a predefined number of num_episodes to train the agent.
 
+3.Epsilon Decay: At the start of each episode, decay epsilon gradually to reduce exploration over time, ensuring it doesn't go below epsilon_min.
+
+4.Generate Episode: Simulate an episode from start to terminal state using the current epsilon-greedy policy. Store each (state, action, reward) tuple encountered.
+
+5.Calculate Returns: After an episode ends, iterate backward through the episode to calculate the discounted return (G) for each time step.
+
+6.Update Q-values: For each first occurrence of a (state, action) pair in the episode, update its Q-value using the calculated return G and the learning rate alpha. This is the core of the Monte Carlo update.
+
+7.Extract Optimal Policy: After all episodes, derive the optimal_policy by selecting the action with the maximum Q-value for each state (argmax(Q[state,
+:])).
+
+8.Evaluate Performance: Calculate and report the average reward over the last set of episodes to gauge the policy's success.
+
+9.Visualize Learning: Plot the moving average of episode rewards over time to visualize the learning curve and convergence of the policy
 
 ## Python Program
 
@@ -109,8 +125,34 @@ $$
 
 
 ```python
-# Write your code here
+# -------------------------------------------------
+# Monte Carlo Control
+# -------------------------------------------------
 
+epsilon = epsilon_start
+
+for i_episode in range(num_episodes):
+    episode = generate_episode(epsilon)
+    
+    # Total reward for the episode
+    total_reward = sum([reward for state, action, reward in episode])
+    episode_rewards.append(total_reward)
+
+    # Update Q-table
+    G = 0  
+    for t in reversed(range(len(episode))):
+        state, action, reward = episode[t]
+        G = reward + gamma * G
+
+        first_occurrence = next(i for i, (s, a, r) in enumerate(episode) if s == state and a == action)
+        if first_occurrence == t:
+
+            Q[state, action] = Q[state, action] + alpha * (G - Q[state, action])
+
+    epsilon = max(epsilon_min, epsilon * epsilon_decay)
+
+    if (i_episode + 1) % 1000 == 0:
+        print(f"Episode {i_episode + 1}/{num_episodes}, Epsilon: {epsilon:.4f}, Avg Reward: {np.mean(episode_rewards[-1000:]):.2f}")
 
 
 ```
@@ -118,50 +160,24 @@ $$
 ---
 
 ## Output
-
-```text
-Final Q-table:
-
-
-
-Estimated State-Value Function:
+### num_episodes = 20000
+<img width="406" height="577" alt="image" src="https://github.com/user-attachments/assets/1871715b-bce3-4250-8e24-7be647fd6019" />
+<img width="694" height="461" alt="image" src="https://github.com/user-attachments/assets/22e360a4-0899-47f2-8f9b-c8da8ce5edf5" />
 
 
-
-
-
-
-
-Learned Policy:
-
-
-
-
-
-Average reward over last 1000 episodes: 
-```
+### num_episodes = 5000
+<img width="395" height="586" alt="image" src="https://github.com/user-attachments/assets/bed0f4e2-73a0-4164-881a-ac60daa3ce9b" />
+<img width="711" height="477" alt="image" src="https://github.com/user-attachments/assets/ecceb05b-3ded-4e95-a95c-e94c83ebb282" />
 
 
 ---
-
 ## Result
-```text
+The Monte Carlo Control successfully trained an agent, achieving a high average reward of approximately 93% over the final 1000 episodes. The learning curve clearly shows rapid convergence to an optimal policy that efficiently navigates the FrozenLake environment.
 
-
-
-```
 ---
 
 ## Inference
-```text
 
-
-
-```
-
-
-
-
-
+The Monte Carlo Control experiment successfully trained an agent to navigate the FrozenLake environment. Over 20,000 episodes, the agent's average reward steadily increased, achieving a high success rate of approximately 91.9% in the last 1000 episodes. This demonstrates that off-policy Monte Carlo Control, using an epsilon-greedy exploration strategy, effectively learned an optimal greedy policy to guide the agent to the goal, avoiding holes, and achieving consistent positive rewards.
 ---
 
